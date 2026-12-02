@@ -1,409 +1,877 @@
 <!DOCTYPE html>
 <html lang="id">
 
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FireGuard Kitchen - AIoT Game Dashboard</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-</head>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FireGuard AIoT - Fire Monitoring Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  </head>
 
-<body>
-  <div class="wrap">
-    <header>
-      <div>
-        <h1>Fire<span>Guard</span> Kitchen</h1>
-        <p class="sub">Klik tabung gas atau kompor untuk memicu bahaya, lalu lihat ESP32 di Wokwi bereaksi.</p>
-      </div>
-      <div class="pill"><span class="dot" id="dot"></span><span id="connText">Menghubungkan...</span></div>
-    </header>
+  <body>
+    <!-- Ikon -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="i-flame" viewBox="0 0 24 24">
+        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+      </symbol>
+      <symbol id="i-dash" viewBox="0 0 24 24">
+        <rect width="7" height="9" x="3" y="3" rx="1" />
+        <rect width="7" height="5" x="14" y="3" rx="1" />
+        <rect width="7" height="9" x="14" y="12" rx="1" />
+        <rect width="7" height="5" x="3" y="16" rx="1" />
+      </symbol>
+      <symbol id="i-video" viewBox="0 0 24 24">
+        <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
+        <rect x="2" y="6" width="14" height="12" rx="2" />
+      </symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24">
+        <path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" />
+      </symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24">
+        <path d="M12 8V4H8" />
+        <rect width="16" height="12" x="4" y="8" rx="2" />
+        <path d="M2 14h2M20 14h2M15 13v2M9 13v2" />
+      </symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20" />
+      </symbol>
+      <symbol id="i-book" viewBox="0 0 24 24">
+        <path d="M12 7v14" />
+        <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+      </symbol>
+      <symbol id="i-thermo" viewBox="0 0 24 24">
+        <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" />
+      </symbol>
+      <symbol id="i-drop" viewBox="0 0 24 24">
+        <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
+      </symbol>
+      <symbol id="i-wind" viewBox="0 0 24 24">
+        <path d="M12.8 19.6A2 2 0 1 0 14 16H2M17.5 8a2.5 2.5 0 1 1 2 4H2M9.8 4.4A2 2 0 1 1 11 8H2" />
+      </symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24">
+        <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+        <path d="m9 12 2 2 4-4" />
+      </symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24">
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+      </symbol>
+      <symbol id="i-bell-off" viewBox="0 0 24 24">
+        <path d="M8.7 3A6 6 0 0 1 18 8c0 2.7.5 4.6 1.1 6M17 17H3s3-2 3-9c0-.7.1-1.3.3-1.9M10.3 21a1.94 1.94 0 0 0 3.4 0M2 2l20 20" />
+      </symbol>
+      <symbol id="i-chev" viewBox="0 0 24 24">
+        <path d="m6 9 6 6 6-6" />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 6v6l4 2" />
+      </symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" />
+      </symbol>
+      <symbol id="i-info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 16v-4M12 8h.01" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M5 12h14M12 5v14" />
+      </symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24">
+        <path d="M5 12h14" />
+      </symbol>
+      <symbol id="i-send" viewBox="0 0 24 24">
+        <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+        <path d="m21.854 2.147-10.94 10.939" />
+      </symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24">
+        <rect x="6" y="6" width="12" height="12" rx="1" />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path d="M6 4l14 8-14 8z" />
+      </symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24">
+        <path d="M8 5v14M16 5v14" />
+      </symbol>
+      <symbol id="i-wifi" viewBox="0 0 24 24">
+        <path d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0M8.5 16.429a5 5 0 0 1 7 0" />
+      </symbol>
+      <symbol id="i-radio" viewBox="0 0 24 24">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+      </symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24">
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+        <rect x="9" y="9" width="6" height="6" />
+        <path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />
+      </symbol>
+      <symbol id="i-window" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <path d="M12 3v18M3 12h18" />
+      </symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24">
+        <path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
+      </symbol>
+    </svg>
 
-    <div class="layout">
-      <div class="col">
-        <div class="box">
-          <div class="hud">
-            <div class="level l0" id="level">AMAN</div>
-            <div class="hint" id="sourceHint">Sumber keputusan: -</div>
+    <div class="app">
+      <!-- ============ SIDEBAR ============ -->
+      <aside class="side">
+        <a class="brand" href="#overview">
+          <span class="brand-mark"><svg class="ic">
+              <use href="#i-flame" />
+            </svg></span>
+          <span>
+            <b>FireGuard AIoT</b>
+            <small>Smart Environment</small>
+          </span>
+        </a>
+
+        <nav class="nav" aria-label="Navigasi utama">
+          <a href="#overview" class="active"><svg class="ic">
+              <use href="#i-dash" />
+            </svg>Overview</a>
+          <a href="#live"><svg class="ic">
+              <use href="#i-video" />
+            </svg>Live Monitoring</a>
+          <a href="#sensor"><svg class="ic">
+              <use href="#i-sliders" />
+            </svg>Sensor Control</a>
+          <a href="#ai"><svg class="ic">
+              <use href="#i-bot" />
+            </svg>AI Analysis</a>
+          <a href="#sdg"><svg class="ic">
+              <use href="#i-globe" />
+            </svg>SDGs &amp; Project</a>
+          <a href="#about"><svg class="ic">
+              <use href="#i-book" />
+            </svg>About Project</a>
+        </nav>
+
+        <div class="side-foot">
+          <div class="side-status">
+            <div><span>Wokwi</span><b id="dWokwi">Menunggu</b></div>
+            <div><span>ESP32</span><b id="dEsp">offline</b></div>
           </div>
-
-          <div class="scene-wrap">
-            <svg id="scene" viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#7a5fc4" />
-                  <stop offset="1" stop-color="#5c46a3" />
-                </linearGradient>
-                <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#7dd3fc" />
-                  <stop offset="1" stop-color="#e0f2fe" />
-                </linearGradient>
-                <radialGradient id="glow">
-                  <stop offset="0" stop-color="#ffd27a" stop-opacity=".9" />
-                  <stop offset="1" stop-color="#ff5a4f" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-
-              <rect width="800" height="500" fill="url(#wall)" />
-              <g stroke="#6d55b8" stroke-width="2" opacity=".55">
-                <path d="M0 270H800M0 310H800" />
-                <path
-                  d="M0 270v40M50 310v-40M100 270v40M150 310v-40M200 270v40M250 310v-40M300 270v40M350 310v-40M400 270v40M450 310v-40M500 270v40M550 310v-40M600 270v40M650 310v-40M700 270v40M750 310v-40" />
-              </g>
-
-              <rect x="0" y="0" width="800" height="14" fill="#3b2e63" />
-
-              <g id="window">
-                <rect x="52" y="82" width="190" height="170" rx="8" fill="#3b2e63" />
-                <rect x="64" y="94" width="166" height="146" fill="url(#sky)" />
-                <circle cx="190" cy="130" r="18" fill="#fde68a" />
-                <g id="paneL">
-                  <rect x="64" y="94" width="83" height="146" fill="#bae6fd" opacity=".35" stroke="#3b2e63"
-                    stroke-width="5" />
-                </g>
-                <g class="pane" id="paneR">
-                  <rect x="147" y="94" width="83" height="146" fill="#bae6fd" opacity=".55" stroke="#3b2e63"
-                    stroke-width="5" />
-                </g>
-                <text x="147" y="272" fill="#d8ccff" font-size="13" text-anchor="middle" font-family="Fredoka"
-                  id="winLabel">Jendela: tutup</text>
-              </g>
-
-              <g id="alarmUnit">
-                <rect x="690" y="40" width="70" height="46" rx="10" fill="#2a2046" stroke="#120c22" stroke-width="3" />
-                <circle id="alarmLamp" cx="715" cy="63" r="11" fill="#ff5a4f" />
-                <rect x="735" y="53" width="16" height="20" rx="4" fill="#4a3b78" />
-                <text x="725" y="108" fill="#d8ccff" font-size="13" text-anchor="middle" font-family="Fredoka"
-                  id="buzzLabel">Buzzer: off</text>
-              </g>
-
-              <g id="sprinklerHead">
-                <rect x="394" y="14" width="12" height="26" fill="#9ca3af" />
-                <ellipse cx="400" cy="44" rx="22" ry="9" fill="#cbd5e1" stroke="#64748b" stroke-width="3" />
-                <text x="400" y="72" fill="#d8ccff" font-size="13" text-anchor="middle" font-family="Fredoka"
-                  id="sprLabel">Sprinkler: off</text>
-              </g>
-              <g id="water">
-                <line class="drop" x1="400" y1="54" x2="340" y2="300" />
-                <line class="drop" x1="400" y1="54" x2="365" y2="310" />
-                <line class="drop" x1="400" y1="54" x2="385" y2="320" />
-                <line class="drop" x1="400" y1="54" x2="410" y2="320" />
-                <line class="drop" x1="400" y1="54" x2="435" y2="310" />
-                <line class="drop" x1="400" y1="54" x2="460" y2="300" />
-                <line class="drop" x1="400" y1="54" x2="320" y2="270" />
-                <line class="drop" x1="400" y1="54" x2="480" y2="270" />
-              </g>
-
-              <g id="cabinetL">
-                <rect x="0" y="330" width="250" height="170" fill="#b8754a" />
-                <rect x="14" y="346" width="106" height="138" rx="6" fill="#c98a5e" stroke="#8a5632" stroke-width="3" />
-                <rect x="130" y="346" width="106" height="138" rx="6" fill="#c98a5e" stroke="#8a5632"
-                  stroke-width="3" />
-                <circle cx="108" cy="410" r="5" fill="#8a5632" />
-                <circle cx="142" cy="410" r="5" fill="#8a5632" />
-                <rect x="0" y="318" width="250" height="16" fill="#e8d5b5" />
-              </g>
-              <g id="cabinetR">
-                <rect x="560" y="330" width="240" height="170" fill="#b8754a" />
-                <rect x="574" y="346" width="212" height="60" rx="6" fill="#c98a5e" stroke="#8a5632" stroke-width="3" />
-                <rect x="574" y="418" width="212" height="66" rx="6" fill="#c98a5e" stroke="#8a5632" stroke-width="3" />
-                <rect x="560" y="318" width="240" height="16" fill="#e8d5b5" />
-                <ellipse cx="690" cy="304" rx="38" ry="12" fill="#e8d5b5" />
-                <rect x="652" y="262" width="76" height="42" rx="8" fill="#f1e4c8" />
-                <path d="M652 262q38-24 76 0z" fill="#d9b87c" />
-              </g>
-
-              <g id="stove">
-                <rect x="250" y="330" width="310" height="170" fill="#d4d4e0" stroke="#8b8ba3" stroke-width="3" />
-                <rect x="250" y="318" width="310" height="20" fill="#3a3a52" />
-                <rect x="280" y="360" width="250" height="110" rx="10" fill="#2e2e44" stroke="#8b8ba3"
-                  stroke-width="3" />
-                <rect x="296" y="376" width="218" height="78" rx="6" fill="#5b6b88" opacity=".5" />
-                <circle cx="300" cy="344" r="7" fill="#ff9f43" />
-                <circle cx="330" cy="344" r="7" fill="#ff9f43" />
-                <circle cx="480" cy="344" r="7" fill="#ff9f43" />
-                <circle cx="510" cy="344" r="7" fill="#ff9f43" />
-              </g>
-
-              <g id="fireHit" class="hit">
-                <rect class="hl" x="270" y="300" width="280" height="36" rx="10" fill="none" stroke="#ff9f43"
-                  stroke-width="4" stroke-dasharray="8 6" />
-                <rect x="270" y="300" width="280" height="36" fill="transparent" />
-                <ellipse cx="340" cy="312" rx="42" ry="9" fill="#111" opacity=".85" />
-                <ellipse cx="470" cy="312" rx="42" ry="9" fill="#111" opacity=".85" />
-              </g>
-
-              <g id="fire">
-                <ellipse cx="405" cy="300" rx="150" ry="70" fill="url(#glow)" />
-                <g transform="translate(340 312)">
-                  <path class="flame" d="M-22 0C-30-24-8-34-14-60 4-44 24-24 18-4 14 6 6 2-22 0z" fill="#ff5a4f" />
-                  <path class="flame f2" d="M-10 0C-14-14-2-22-4-38 8-28 14-14 10-2z" fill="#ffb84d" />
-                </g>
-                <g transform="translate(470 312)">
-                  <path class="flame f3" d="M-22 0C-30-24-8-34-14-60 4-44 24-24 18-4 14 6 6 2-22 0z" fill="#ff5a4f" />
-                  <path class="flame f2" d="M-10 0C-14-14-2-22-4-38 8-28 14-14 10-2z" fill="#ffb84d" />
-                </g>
-                <g transform="translate(405 312)">
-                  <path class="flame" d="M-30 0C-40-34-10-48-18-86 8-62 34-34 26-6 20 8 8 2-30 0z" fill="#ff7a3d" />
-                  <path class="flame f3" d="M-14 0C-18-20-4-30-6-52 10-38 18-20 12-2z" fill="#ffd166" />
-                </g>
-              </g>
-
-              <g id="panHit" class="hit">
-                <rect class="hl" x="578" y="196" width="74" height="124" rx="12" fill="none" stroke="#bef264"
-                  stroke-width="4" stroke-dasharray="8 6" />
-                <rect x="578" y="196" width="74" height="124" fill="transparent" />
-                <rect x="590" y="244" width="50" height="74" rx="14" fill="#16a34a" stroke="#14532d" stroke-width="3" />
-                <rect x="604" y="230" width="22" height="16" rx="4" fill="#9ca3af" stroke="#4b5563" stroke-width="2" />
-                <rect x="598" y="262" width="34" height="22" rx="4" fill="#dcfce7" />
-                <text x="615" y="278" font-size="13" text-anchor="middle" fill="#14532d" font-family="Fredoka"
-                  font-weight="600">GAS</text>
-                <text x="615" y="214" fill="#bef264" font-size="14" text-anchor="middle" font-family="Fredoka">klik
-                  tabung</text>
-              </g>
-              <text x="405" y="352" fill="#ff9f43" font-size="13" text-anchor="middle" font-family="Fredoka"
-                pointer-events="none">klik kompor untuk api</text>
-
-              <rect id="haze" x="0" y="0" width="800" height="500" fill="#4b4b5c" opacity="0" pointer-events="none" />
-              <g id="smokeLayer" pointer-events="none"></g>
-            </svg>
-          </div>
-
-          <div class="sliders">
-            <label>Suhu <b id="vTemp">29.0</b> °C
-              <input type="range" id="sTemp" min="0" max="100" step="0.5" value="29"></label>
-            <label>Kelembaban <b id="vHum">62</b> %
-              <input type="range" id="sHum" min="0" max="100" step="1" value="62"></label>
-            <label>Gas MQ-2 (ADC) <b id="vGas">600</b> <small id="vPpm"></small>
-              <input type="range" id="sGas" min="0" max="4095" step="10" value="600"></label>
-          </div>
-          <div class="spawn-row">
-            <button class="b-fire" id="btnSend">Kirim ke /sensor</button>
-            <button class="b-safe" id="btnStop">Berhenti kirim</button>
-          </div>
-          <div class="hint" id="sendNote">Belum mengirim, data dari Wokwi</div>
+          <p class="side-proj"><b>Proyek Akhir Literasi Digital</b>AIoT for Sustainable Future · Tim FireGuard</p>
         </div>
+      </aside>
 
-        <div class="box">
-          <h2>Laporan proyek <small>Literasi Digital - AIoT</small></h2>
-
-          <div class="theme-row">
-            <label for="themeSel">Tema proyek</label>
-            <select id="themeSel">
-              <option value="disaster">Smart Disaster Mitigation</option>
-              <option value="env">Smart Environment</option>
-            </select>
+      <div class="main">
+        <!-- ============ TOPBAR ============ -->
+        <header class="topbar">
+          <div>
+            <div class="crumb">Home / <span id="crumb">Overview</span></div>
+            <div class="top-title">Fire Monitoring Dashboard</div>
           </div>
-          <div class="theme-info" id="themeInfo"></div>
-
-          <div class="sect">Pertanyaan dan tugas analisis</div>
-
-          <details>
-            <summary>1. Permasalahan nyata, pengguna, dan urgensinya</summary>
-            <div class="ans">
-              <p>Kebakaran di dapur dan rumah sering bermula dari kebocoran gas atau api kecil yang tidak terpantau,
-                lalu membesar sebelum penghuni sadar.</p>
-              <p><b>Penerima manfaat:</b> penghuni rumah, keluarga dengan anak atau lansia, anak kos, dan pelaku UMKM
-                kuliner.</p>
-              <p><b>Mengapa penting:</b> secara lokal, hunian padat membuat api cepat merambat. Secara nasional dan
-                global, kebakaran permukiman menimbulkan korban jiwa dan kerugian ekonomi yang sebenarnya bisa ditekan
-                dengan deteksi dini.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>2. Fungsi IoT dan alasan pemilihan sensor</summary>
-            <div class="ans">
-              <ul>
-                <li><b>ESP32:</b> mikrokontroler dengan WiFi bawaan untuk membaca sensor dan terhubung ke MQTT.</li>
-                <li><b>DHT22:</b> mengukur suhu dan kelembaban. Kenaikan suhu mendadak adalah penanda api.</li>
-                <li><b>MQ-2:</b> mendeteksi gas dan asap, termasuk kebocoran LPG. Melengkapi DHT22 karena gas biasanya
-                  terdeteksi lebih dulu daripada panas.</li>
-                <li><b>Aktuator:</b> buzzer dan LED sebagai peringatan, servo sebagai sprinkler, dua relay untuk membuka
-                  dan menutup jendela.</li>
-              </ul>
-              <p>Komponen ini murah, umum dipakai, dan tersedia di simulator Wokwi.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>3. Cara kerja AI mengolah data IoT</summary>
-            <div class="ans">
-              <ul>
-                <li>ESP32 mengirim suhu, kelembaban, ppm, dan nilai mentah MQ-2 ke topic <code>/sensor</code> setiap 5
-                  detik.</li>
-                <li>Layanan ML (Python, FastAPI) menerima data itu, mengklasifikasikannya, lalu mengirim hasil ke
-                  <code>/alarm</code> berisi level (0 aman, 1 gas, 2 api) dan probabilitas.
-                </li>
-                <li>ESP32 memakai hasil ML bila masih segar (kurang dari 15 detik) dan menerapkannya setelah 2 siklus
-                  berturut-turut yang sama, supaya tidak mudah salah alarm.</li>
-                <li>Jika ML tidak tersedia, ESP32 jatuh ke logika ambang lokal. Bila suhu mencapai 60 °C atau gas 3500,
-                  level api langsung berlaku.</li>
-              </ul>
-              <p class="todo">Isi jenis algoritma, data latih, dan fitur model sesuai notebook kamu.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>4. Keterkaitan dengan SDGs dan target</summary>
-            <div class="ans">
-              <ul>
-                <li><b>SDG 11 (Kota dan Permukiman Berkelanjutan):</b> target 11.5, mengurangi korban dan kerugian
-                  ekonomi akibat bencana.</li>
-                <li><b>SDG 13 (Penanganan Perubahan Iklim):</b> target 13.1, memperkuat ketahanan terhadap bahaya dan
-                  bencana.</li>
-              </ul>
-              <p>Deteksi dini dan respons otomatis (sprinkler, ventilasi) memperkecil dampak sebelum bantuan datang.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>5. Pengujian kinerja, akurasi, dan manfaat</summary>
-            <div class="ans">
-              <p>Skenario uji lewat dashboard (mode simulasi) dan hasil yang diharapkan dari kode:</p>
-              <table>
-                <tr>
-                  <th>Skenario</th>
-                  <th>Input</th>
-                  <th>Respons</th>
-                </tr>
-                <tr>
-                  <td>Aman</td>
-                  <td>Sensor normal</td>
-                  <td>Level 0, jendela tertutup, sprinkler mati</td>
-                </tr>
-                <tr>
-                  <td>Gas</td>
-                  <td>36 °C, MQ-2 2000</td>
-                  <td>Level 1, jendela terbuka, LED berkedip, buzzer putus-putus</td>
-                </tr>
-                <tr>
-                  <td>Api</td>
-                  <td>68 °C, MQ-2 3000</td>
-                  <td>Level 2, sprinkler menyala, buzzer menerus</td>
-                </tr>
-              </table>
-              <p style="margin-top:8px"><b>Metrik:</b> akurasi, precision, recall, F1 dan confusion matrix model pada
-                data uji terpisah. Waktu respons dari klik sampai aktuator bergerak. Uji fallback saat ML dimatikan.</p>
-              <p class="todo">Isi angka hasil pengujianmu sendiri di laporan.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>6. Keterbatasan, privasi, dan pengembangan</summary>
-            <div class="ans">
-              <ul>
-                <li><b>Keterbatasan:</b> masih simulasi, MQ-2 tidak spesifik terhadap satu jenis gas dan perlu
-                  kalibrasi, layanan ML gratis bisa lambat.</li>
-                <li><b>Privasi dan keamanan:</b> broker HiveMQ publik tanpa autentikasi, sehingga siapa pun yang tahu
-                  nama topic bisa membaca atau mengirim pesan.</li>
-                <li><b>Pengembangan:</b> broker privat dengan TLS dan autentikasi, sensor api dan CO, notifikasi ke
-                  ponsel, serta model yang dilatih dengan data nyata.</li>
-              </ul>
-            </div>
-          </details>
-
-          <div class="sect">Ringkasan bab penting</div>
-
-          <details>
-            <summary>BAB I - Latar belakang, masalah, tujuan, manfaat</summary>
-            <div class="ans">
-              <p><b>Masalah:</b> kebakaran dapur terlambat disadari.</p>
-              <p><b>Tujuan:</b> membangun sistem AIoT yang mendeteksi gas dan api, mengambil keputusan otomatis, dan
-                menampilkannya di dashboard.</p>
-              <p><b>Manfaat:</b> peringatan lebih dini, respons otomatis, dan pemantauan jarak jauh.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>BAB III - Perancangan sistem</summary>
-            <div class="ans">
-              <p>Sensor, ESP32, MQTT (HiveMQ), model ML, keputusan, aktuator, lalu dashboard.</p>
-              <ul>
-                <li><code>/sensor</code>: ESP32 ke ML dan dashboard</li>
-                <li><code>/alarm</code>: ML ke ESP32</li>
-                <li><code>/cmd</code>: dashboard ke ESP32</li>
-                <li><code>/status</code>: ESP32 ke dashboard</li>
-              </ul>
-            </div>
-          </details>
-
-          <details>
-            <summary>Lampiran - Tautan proyek</summary>
-            <div class="ans">
-              <ul>
-                <li><a href="https://wokwi.com/projects/481442928325649409" target="_blank" rel="noopener">Simulasi
-                    Wokwi</a></li>
-                <li class="todo">Tambahkan link video YouTube, repositori kode, notebook ML, dan HKI.</li>
-              </ul>
-              <p>Alat AI yang dipakai: Claude, untuk membantu membuat dashboard dan memperbaiki kode. Cantumkan juga di
-                laporan sesuai ketentuan tugas.</p>
-            </div>
-          </details>
-        </div>
-      </div>
-
-      <div class="col">
-        <div class="box">
-          <h2>Simulasi Wokwi <small>ESP32 live</small></h2>
-          <div class="iframe-box">
-            <iframe src="https://wokwi.com/projects/481442928325649409" title="Simulasi Wokwi FireGuard"
-              allow="clipboard-write; fullscreen" loading="lazy"></iframe>
+          <div class="top-right">
+            <div class="pill clock"><svg class="ic">
+                <use href="#i-clock" />
+              </svg><span id="clock">--</span></div>
+            <div class="pill"><span class="dot" id="dot"></span><span id="connText">Broker: menghubungkan...</span></div>
+            <div class="pill" id="pillWokwi"><span class="dot"></span><span id="pillWokwiText">Wokwi: Idle</span></div>
+            <div class="pill" id="pillEsp"><span class="dot"></span><span id="pillEspText">ESP32: Offline</span></div>
+            <button class="icon-btn sound-on" id="btnSound" type="button" aria-pressed="true" title="Suara alarm: hidup">
+              <svg class="ic ic-on">
+                <use href="#i-bell" />
+              </svg>
+              <svg class="ic ic-off">
+                <use href="#i-bell-off" />
+              </svg>
+              <span class="sr">Suara alarm</span>
+            </button>
           </div>
-          <p class="hint" style="margin:8px 0 0">Tekan tombol play di Wokwi agar ESP32 aktif dan terhubung ke broker.
-          </p>
-        </div>
+        </header>
 
-        <div class="box">
-          <h2>Data sensor <small id="devNote">Device: -</small></h2>
-          <div class="stats">
-            <div class="stat">
-              <div class="k"><span>Suhu</span><span>DHT22</span></div>
-              <div class="v" id="tempVal">-- °C</div>
-              <div class="n" id="tempNote">Menunggu data</div>
+        <main class="content">
+          <!-- ============ OVERVIEW ============ -->
+          <section id="overview" class="sec">
+            <div class="welcome">
+              <div>
+                <h1>Selamat Datang di FireGuard AIoT</h1>
+                <p class="lead">Pemantauan kondisi udara dan deteksi dini potensi kebakaran secara real-time.</p>
+              </div>
+              <div class="node-id" id="devNote">ID Node: -</div>
             </div>
-            <div class="stat">
-              <div class="k"><span>Kelembaban</span><span>DHT22</span></div>
-              <div class="v" id="humVal">-- %</div>
-              <div class="n">Kelembaban relatif</div>
-            </div>
-            <div class="stat">
-              <div class="k"><span>Gas</span><span>MQ-2</span></div>
-              <div class="v" id="ppmVal">-- ppm</div>
-              <div class="n" id="rawNote">ADC: --</div>
-            </div>
-            <div class="stat">
-              <div class="k"><span>Keyakinan ML</span><span>Model</span></div>
-              <div class="v" id="probVal">-- %</div>
-              <div class="n" id="srcNote">Sumber: -</div>
-            </div>
-          </div>
-        </div>
 
-        <div class="box">
-          <h2>Status perangkat <small>dari topic /status</small></h2>
-          <div class="devs">
-            <div class="dev"><span>ESP32</span><b id="dEsp">offline</b></div>
-            <div class="dev"><span>Simulasi</span><b id="dSim">belum aktif</b></div>
-            <div class="dev"><span>Mode</span><b id="dMode">-</b></div>
-            <div class="dev"><span>Jendela</span><b id="dWin">-</b></div>
-            <div class="dev"><span>Sprinkler</span><b id="dSpr">-</b></div>
-            <div class="dev"><span>Buzzer</span><b id="dBuz">-</b></div>
-          </div>
-          <button class="b-neutral active" id="btnSound" style="margin-top:10px;width:100%">Suara alarm: hidup</button>
-        </div>
+            <div class="stats">
+              <article class="card stat">
+                <header>
+                  <div>
+                    <h3>Suhu Ruangan</h3>
+                    <p>Sensor DHT22</p>
+                  </div><span class="ico"><svg class="ic">
+                      <use href="#i-thermo" />
+                    </svg></span>
+                </header>
+                <div class="stat-body">
+                  <div class="big" id="tempVal">-- °C</div><span class="badge" id="tempNote" data-s="idle">Menunggu</span>
+                </div>
+              </article>
+              <article class="card stat">
+                <header>
+                  <div>
+                    <h3>Kelembaban</h3>
+                    <p>Sensor DHT22</p>
+                  </div><span class="ico"><svg class="ic">
+                      <use href="#i-drop" />
+                    </svg></span>
+                </header>
+                <div class="stat-body">
+                  <div class="big" id="humVal">-- %</div><span class="badge" id="humNote" data-s="idle">Menunggu</span>
+                </div>
+              </article>
+              <article class="card stat">
+                <header>
+                  <div>
+                    <h3>Gas &amp; Asap</h3>
+                    <p>Sensor MQ-2</p>
+                  </div><span class="ico"><svg class="ic">
+                      <use href="#i-wind" />
+                    </svg></span>
+                </header>
+                <div class="stat-body">
+                  <div>
+                    <div class="big md" id="ppmVal">-- ppm</div>
+                    <div class="mono-s" id="rawNote">Raw ADC: --</div>
+                  </div>
+                  <span class="badge" id="gasNote" data-s="idle">Menunggu</span>
+                </div>
+              </article>
+              <article class="card stat">
+                <header>
+                  <div>
+                    <h3>Risiko Api</h3>
+                    <p>Klasifikasi AI</p>
+                  </div><span class="ico"><svg class="ic">
+                      <use href="#i-shield" />
+                    </svg></span>
+                </header>
+                <div class="stat-body">
+                  <div>
+                    <div class="big md risk-word" id="riskLabel" data-s="ok">NORMAL</div>
+                    <div class="mono-s" id="riskNote">Risiko -- • Conf --</div>
+                  </div>
+                  <span class="status-dot" id="riskDot" data-s="ok"></span>
+                </div>
+              </article>
+            </div>
+          </section>
 
-        <div class="box">
-          <h2>Log MQTT</h2>
-          <div class="log" id="log"></div>
-        </div>
+          <!-- ============ LIVE MONITORING ============ -->
+          <section id="live" class="sec live-grid">
+            <div class="live-left">
+              <div class="div">
+                <article class="card scene-card">
+                  <header class="card-head">
+                    <div class="head-l">
+                      <span class="status-dot" id="liveDot" data-s="ok"></span>
+                      <div>
+                        <h2>Live Room Condition</h2>
+                        <p>Visualisasi dapur real-time berbasis status sensor &amp; AI</p>
+                      </div>
+                    </div>
+                    <div class="head-r">
+                      <span class="tag" id="stateChip" data-s="ok">STATE 1: AMAN</span>
+                      <button class="tag tag-btn" id="btnDemo" type="button" aria-pressed="false">
+                        <svg class="ic">
+                          <use href="#i-pause" />
+                        </svg><span id="demoText">Auto Demo: Jeda</span>
+                      </button>
+                    </div>
+                  </header>
+
+                  <div class="scene-wrap">
+                    <svg id="scene" viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animasi dapur dengan kompor, tabung gas, jendela, alarm, dan sprinkler">
+                      <defs>
+                        <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#46596a" />
+                          <stop offset="1" stop-color="#2c3d4b" />
+                        </linearGradient>
+                        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#8cc8ee" />
+                          <stop offset="1" stop-color="#e8f4fb" />
+                        </linearGradient>
+                        <radialGradient id="glow">
+                          <stop offset="0" stop-color="#ffd27a" stop-opacity=".9" />
+                          <stop offset="1" stop-color="#ff5a4f" stop-opacity="0" />
+                        </radialGradient>
+                        <radialGradient id="lampLight" cx=".5" cy="0" r=".9">
+                          <stop offset="0" stop-color="#ffe2a8" stop-opacity=".22" />
+                          <stop offset="1" stop-color="#ffe2a8" stop-opacity="0" />
+                        </radialGradient>
+                        <pattern id="tile" width="40" height="30" patternUnits="userSpaceOnUse">
+                          <path d="M0 0H40M0 0V30" stroke="#fff" stroke-opacity=".07" fill="none" />
+                        </pattern>
+                        <clipPath id="winClip">
+                          <rect x="64" y="94" width="166" height="146" />
+                        </clipPath>
+                      </defs>
+
+                      <rect width="800" height="500" fill="url(#wall)" />
+                      <rect x="0" y="190" width="800" height="130" fill="#dfe7e4" opacity=".1" />
+                      <rect x="0" y="190" width="800" height="130" fill="url(#tile)" />
+                      <rect x="0" y="0" width="800" height="14" fill="#1b2630" />
+                      <ellipse cx="400" cy="20" rx="320" ry="190" fill="url(#lampLight)" />
+
+                      <g id="window">
+                        <rect x="52" y="82" width="190" height="170" rx="6" fill="#1b2630" />
+                        <rect x="64" y="94" width="166" height="146" fill="url(#sky)" />
+                        <g clip-path="url(#winClip)">
+                          <circle cx="196" cy="128" r="16" fill="#fde9a8" />
+                          <g fill="#6f8da6" opacity=".75">
+                            <rect x="64" y="186" width="28" height="54" />
+                            <rect x="96" y="170" width="22" height="70" />
+                            <rect x="122" y="192" width="30" height="48" />
+                            <rect x="156" y="176" width="20" height="64" />
+                            <rect x="180" y="196" width="50" height="44" />
+                          </g>
+                        </g>
+                        <g id="paneL">
+                          <rect x="64" y="94" width="83" height="146" fill="#cfe9f7" opacity=".28" stroke="#1b2630" stroke-width="5" />
+                        </g>
+                        <g class="pane" id="paneR">
+                          <rect x="147" y="94" width="83" height="146" fill="#cfe9f7" opacity=".5" stroke="#1b2630" stroke-width="5" />
+                        </g>
+                        <text class="lbl" x="147" y="272" text-anchor="middle" id="winLabel">Jendela: tutup</text>
+                      </g>
+
+                      <g id="alarmUnit">
+                        <rect x="690" y="40" width="70" height="46" rx="8" fill="#1b2630" stroke="#0e151c" stroke-width="3" />
+                        <circle id="alarmLamp" cx="715" cy="63" r="10" fill="#ff5a4f" />
+                        <rect x="735" y="53" width="16" height="20" rx="3" fill="#3a4a5a" />
+                        <text class="lbl" x="725" y="108" text-anchor="middle" id="buzzLabel">Buzzer: off</text>
+                      </g>
+
+                      <g id="sprinklerHead">
+                        <rect x="394" y="14" width="12" height="26" fill="#8794a3" />
+                        <ellipse cx="400" cy="44" rx="22" ry="9" fill="#cbd5e1" stroke="#64748b" stroke-width="3" />
+                        <text class="lbl" x="400" y="72" text-anchor="middle" id="sprLabel">Sprinkler: off</text>
+                      </g>
+                      <g id="water">
+                        <line class="drop" x1="400" y1="54" x2="340" y2="300" />
+                        <line class="drop" x1="400" y1="54" x2="365" y2="310" />
+                        <line class="drop" x1="400" y1="54" x2="385" y2="320" />
+                        <line class="drop" x1="400" y1="54" x2="410" y2="320" />
+                        <line class="drop" x1="400" y1="54" x2="435" y2="310" />
+                        <line class="drop" x1="400" y1="54" x2="460" y2="300" />
+                        <line class="drop" x1="400" y1="54" x2="320" y2="270" />
+                        <line class="drop" x1="400" y1="54" x2="480" y2="270" />
+                      </g>
+
+                      <g id="cabinetL">
+                        <rect x="0" y="330" width="250" height="170" fill="#6b4a35" />
+                        <rect x="14" y="346" width="106" height="138" rx="4" fill="#86593c" stroke="#4a3123" stroke-width="3" />
+                        <rect x="130" y="346" width="106" height="138" rx="4" fill="#86593c" stroke="#4a3123" stroke-width="3" />
+                        <rect x="106" y="394" width="6" height="34" rx="3" fill="#d3b58a" />
+                        <rect x="138" y="394" width="6" height="34" rx="3" fill="#d3b58a" />
+                        <rect x="0" y="318" width="250" height="16" fill="#d8d3c6" />
+                      </g>
+                      <g id="cabinetR">
+                        <rect x="560" y="330" width="240" height="170" fill="#6b4a35" />
+                        <rect x="574" y="346" width="212" height="60" rx="4" fill="#86593c" stroke="#4a3123" stroke-width="3" />
+                        <rect x="574" y="418" width="212" height="66" rx="4" fill="#86593c" stroke="#4a3123" stroke-width="3" />
+                        <rect x="660" y="368" width="40" height="6" rx="3" fill="#d3b58a" />
+                        <rect x="660" y="440" width="40" height="6" rx="3" fill="#d3b58a" />
+                        <rect x="560" y="318" width="240" height="16" fill="#d8d3c6" />
+                        <ellipse cx="690" cy="304" rx="38" ry="12" fill="#aab4c0" />
+                        <rect x="652" y="262" width="76" height="42" rx="8" fill="#cfd6de" />
+                        <path d="M652 262q38-24 76 0z" fill="#aab4c0" />
+                      </g>
+
+                      <g id="stove">
+                        <rect x="250" y="330" width="310" height="170" fill="#b9c0c9" stroke="#7d8794" stroke-width="3" />
+                        <rect x="250" y="318" width="310" height="20" fill="#2b3340" />
+                        <rect x="280" y="360" width="250" height="110" rx="8" fill="#1f2733" stroke="#7d8794" stroke-width="3" />
+                        <rect x="296" y="376" width="218" height="78" rx="5" fill="#5b6b88" opacity=".35" />
+                        <circle cx="300" cy="344" r="6" fill="#e5a15a" />
+                        <circle cx="330" cy="344" r="6" fill="#e5a15a" />
+                        <circle cx="480" cy="344" r="6" fill="#e5a15a" />
+                        <circle cx="510" cy="344" r="6" fill="#e5a15a" />
+                      </g>
+
+                      <g id="fireHit" class="hit" tabindex="0" role="button" aria-label="Picu skenario api dari kompor">
+                        <rect class="hl" x="270" y="300" width="280" height="36" rx="10" fill="none" stroke="#f0b072" stroke-width="3" stroke-dasharray="8 6" />
+                        <rect x="270" y="300" width="280" height="36" fill="transparent" />
+                        <ellipse cx="340" cy="312" rx="42" ry="9" fill="#10151c" opacity=".85" />
+                        <ellipse cx="470" cy="312" rx="42" ry="9" fill="#10151c" opacity=".85" />
+                      </g>
+
+                      <g id="fire">
+                        <ellipse cx="405" cy="300" rx="150" ry="70" fill="url(#glow)" />
+                        <g transform="translate(340 312)">
+                          <path class="flame" d="M-22 0C-30-24-8-34-14-60 4-44 24-24 18-4 14 6 6 2-22 0z" fill="#ff5a4f" />
+                          <path class="flame f2" d="M-10 0C-14-14-2-22-4-38 8-28 14-14 10-2z" fill="#ffb84d" />
+                        </g>
+                        <g transform="translate(470 312)">
+                          <path class="flame f3" d="M-22 0C-30-24-8-34-14-60 4-44 24-24 18-4 14 6 6 2-22 0z" fill="#ff5a4f" />
+                          <path class="flame f2" d="M-10 0C-14-14-2-22-4-38 8-28 14-14 10-2z" fill="#ffb84d" />
+                        </g>
+                        <g transform="translate(405 312)">
+                          <path class="flame" d="M-30 0C-40-34-10-48-18-86 8-62 34-34 26-6 20 8 8 2-30 0z" fill="#ff7a3d" />
+                          <path class="flame f3" d="M-14 0C-18-20-4-30-6-52 10-38 18-20 12-2z" fill="#ffd166" />
+                        </g>
+                      </g>
+
+                      <g id="panHit" class="hit" tabindex="0" role="button" aria-label="Picu skenario asap dari tabung gas">
+                        <rect class="hl" x="578" y="196" width="74" height="124" rx="12" fill="none" stroke="#86efac" stroke-width="3" stroke-dasharray="8 6" />
+                        <rect x="578" y="196" width="74" height="124" fill="transparent" />
+                        <rect x="590" y="244" width="50" height="74" rx="14" fill="#2f9e63" stroke="#14532d" stroke-width="3" />
+                        <rect x="604" y="230" width="22" height="16" rx="4" fill="#9ca3af" stroke="#4b5563" stroke-width="2" />
+                        <rect x="598" y="262" width="34" height="22" rx="4" fill="#dcfce7" />
+                        <text x="615" y="278" font-size="13" text-anchor="middle" fill="#14532d" font-weight="600">GAS</text>
+                        <text class="lbl hintlbl" x="615" y="214" text-anchor="middle" fill="#86efac">klik tabung</text>
+                      </g>
+                      <text class="lbl hintlbl" x="405" y="352" text-anchor="middle" fill="#f0b072" pointer-events="none">klik kompor untuk api</text>
+
+                      <rect id="haze" x="0" y="0" width="800" height="500" fill="#4b4b5c" opacity="0" pointer-events="none" />
+                      <g id="smokeLayer" pointer-events="none"></g>
+                    </svg>
+
+                    <div class="scene-shade"></div>
+                    <div class="scene-caption">
+                      <span class="level" id="level" data-s="ok"><i></i><b id="levelText">AMAN</b></span>
+                      <h3 id="levelTitle">Kondisi Ruangan Aman</h3>
+                      <p id="levelDesc">Kualitas udara dan suhu berada dalam kondisi normal.</p>
+                    </div>
+                  </div>
+
+                  <footer class="scene-foot">
+                    <p class="note"><svg class="ic">
+                        <use href="#i-info" />
+                      </svg>
+                      <span>Respon keselamatan (Buka Jendela &amp; Siram Api) merupakan simulasi sistem virtual, bukan sistem pemadam gedung fisik.</span>
+                    </p>
+                    <div class="scn" role="group" aria-label="Skenario cepat">
+                      <button type="button" class="scn-btn" data-scn="0" data-s="ok" aria-pressed="true">1. Aman</button>
+                      <button type="button" class="scn-btn" data-scn="1" data-s="warn" aria-pressed="false">2. Asap</button>
+                      <button type="button" class="scn-btn" data-scn="2" data-s="bad" aria-pressed="false">3. Api</button>
+                    </div>
+                  </footer>
+                </article>
+                <article class="card pad" style="margin-top: 10px;">
+                  <header class="card-head plain">
+                    <div>
+                      <h2>Timeline Kejadian &amp; Respon Sistem</h2>
+                      <p>Jejak transisi kondisi ruangan dan aksi mitigasi simulasi</p>
+                    </div>
+                    <span class="mono-s">Log Real-Time</span>
+                  </header>
+                  <ol class="timeline" id="timeline">
+                    <li id="tl-normal" data-s="ok">
+                      <div class="statuss">
+                        <i></i>
+                        <div><b>Kondisi normal</b><small>LED Hijau • Aman</small></div>
+                      </div>
+                      <time></time>
+                    </li>
+                    <li id="tl-smoke" data-s="warn">
+                      <div class="statuss">
+                        <i></i>
+                        <div><b>Peringatan asap</b><small>Gas/Suhu meningkat</small></div>
+                      </div>
+                      <time></time>
+                    </li>
+                    <li id="tl-window" data-s="warn">
+                      <div class="statuss">
+                        <i></i>
+                        <div><b>Jendela dibuka</b><small>Relay • Ventilasi</small></div>
+                      </div>
+                      <time></time>
+                    </li>
+                    <li id="tl-fire" data-s="bad">
+                      <div class="statuss">
+                        <i></i>
+                        <div><b>Kebakaran terdeteksi</b><small>Buzzer &amp; LED Merah</small></div>
+                      </div>
+                      <time></time>
+                    </li>
+                    <li id="tl-spr" data-s="ok">
+                      <div class="statuss">
+                        <i></i>
+                        <div><b>Sprinkler aktif</b><small>Pemadaman simulasi</small></div>
+                      </div>
+                      <time></time>
+                    </li>
+                    <li id="tl-back" data-s="ok">
+                      <div class="statuss">
+                        <i></i>
+                        <div><b>Kembali aman</b><small>Parameter normal</small></div>
+                      </div>
+                      <time></time>
+                    </li>
+                  </ol>
+                </article>
+
+              </div>
+
+              <div class="div">
+                <!-- Kontrol sensor -->
+                <article class="card pad sim" id="sensor">
+                  <h2>Simulasi Sensor</h2>
+                  <p class="sub">Tekan tombol + dan − untuk mengubah kondisi lingkungan dan menguji respons sistem.</p>
+
+                  <div class="ctl">
+                    <div class="ctl-top">
+                      <label>Suhu (DHT22)</label>
+                      <div class="stepper">
+                        <button type="button" class="step" data-k="temp" data-d="-1" aria-label="Kurangi suhu"><svg class="ic">
+                            <use href="#i-minus" />
+                          </svg></button>
+                        <output id="vTemp" aria-live="off">29 °C</output>
+                        <button type="button" class="step" data-k="temp" data-d="1" aria-label="Tambah suhu"><svg class="ic">
+                            <use href="#i-plus" />
+                          </svg></button>
+                      </div>
+                    </div>
+                    <div class="meter"><i id="mTemp"></i></div>
+                    <div class="range"><span>0 °C (Aman)</span><span>100 °C (Kritis)</span></div>
+                  </div>
+
+                  <div class="ctl">
+                    <div class="ctl-top">
+                      <label>Kelembaban (DHT22)</label>
+                      <div class="stepper">
+                        <button type="button" class="step" data-k="hum" data-d="-1" aria-label="Kurangi kelembaban"><svg class="ic">
+                            <use href="#i-minus" />
+                          </svg></button>
+                        <output id="vHum">62 %</output>
+                        <button type="button" class="step" data-k="hum" data-d="1" aria-label="Tambah kelembaban"><svg class="ic">
+                            <use href="#i-plus" />
+                          </svg></button>
+                      </div>
+                    </div>
+                    <div class="meter"><i id="mHum"></i></div>
+                    <div class="range"><span>0 % (Kering)</span><span>100 % (Lembap)</span></div>
+                  </div>
+
+                  <div class="ctl">
+                    <div class="ctl-top">
+                      <label>Gas &amp; Asap (MQ-2)</label>
+                      <div class="stepper">
+                        <button type="button" class="step" data-k="raw" data-d="-1" aria-label="Kurangi gas"><svg class="ic">
+                            <use href="#i-minus" />
+                          </svg></button>
+                        <output id="vGas">600</output>
+                        <button type="button" class="step" data-k="raw" data-d="1" aria-label="Tambah gas"><svg class="ic">
+                            <use href="#i-plus" />
+                          </svg></button>
+                      </div>
+                    </div>
+                    <div class="meter"><i id="mGas"></i></div>
+                    <div class="range"><span>ADC 0</span><span id="vPpm">≈ 400 ppm</span><span>ADC 4095</span></div>
+                  </div>
+
+                  <div class="hw">
+                    <div class="hw-title">Output Perangkat Keras (ESP32)</div>
+                    <div class="hw-grid">
+                      <div class="hw-item"><span class="status-dot" id="hwLedDot" data-s="ok"></span><b>LED</b><small id="hwLed">Hijau</small></div>
+                      <div class="hw-item"><svg class="ic" id="hwBuzzIc">
+                          <use href="#i-bell-off" />
+                        </svg><b>Buzzer</b><small id="hwBuzz">Diam</small></div>
+                      <div class="hw-item"><svg class="ic">
+                          <use href="#i-drop" />
+                        </svg><b>Servo</b><small id="hwSpr">Sprinkler mati</small></div>
+                      <div class="hw-item"><svg class="ic">
+                          <use href="#i-window" />
+                        </svg><b>Relay</b><small id="hwWin">Jendela tutup</small></div>
+                    </div>
+                  </div>
+
+                  <div class="thr">Ambang api: 60 °C • MQ-2 ADC 3500</div>
+                  <div class="sim-actions">
+                    <button type="button" class="btn primary" id="btnSend"><svg class="ic">
+                        <use href="#i-send" />
+                      </svg>Kirim ke /sensor</button>
+                    <button type="button" class="btn" id="btnStop"><svg class="ic">
+                        <use href="#i-stop" />
+                      </svg>Berhenti kirim</button>
+                    <button type="button" class="btn ghost" id="btnReset"><svg class="ic">
+                        <use href="#i-reset" />
+                      </svg>Reset Simulasi</button>
+                  </div>
+                  <p class="hint" id="sendNote">Belum mengirim, data dari Wokwi</p>
+                </article>
+              </div>
+            </div>
+
+
+
+            <!-- Wokwi, status, log -->
+            <div class="wok-grid">
+              <article class="card pad">
+                <header class="card-head plain">
+                  <div>
+                    <h2>Simulasi Wokwi</h2>
+                    <p>ESP32 live. Tekan tombol play di Wokwi agar terhubung ke broker.</p>
+                  </div>
+                </header>
+                <div class="iframe-box">
+                  <iframe src="https://wokwi.com/projects/481442928325649409" title="Simulasi Wokwi FireGuard" allow="clipboard-write; fullscreen" loading="lazy"></iframe>
+                </div>
+              </article>
+
+              <div class="wok-side">
+                <article class="card pad">
+                  <header class="card-head plain">
+                    <div>
+                      <h2>Status Perangkat</h2>
+                      <p>Dari topic /status</p>
+                    </div>
+                  </header>
+                  <div class="devs">
+                    <div class="dev"><span>Simulasi</span><b id="dSim">belum aktif</b></div>
+                    <div class="dev"><span>Mode</span><b id="dMode">-</b></div>
+                    <div class="dev"><span>Keputusan</span><b id="dSrc">-</b></div>
+                  </div>
+                </article>
+                <article class="card pad grow">
+                  <header class="card-head plain">
+                    <div>
+                      <h2>Log MQTT</h2>
+                      <p>Pesan terbaru di atas</p>
+                    </div>
+                  </header>
+                  <div class="log" id="log"></div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ AI ============ -->
+          <section id="ai" class="sec">
+            <article class="card pad ai">
+              <header class="card-head plain">
+                <div class="head-l">
+                  <span class="ico lg"><svg class="ic">
+                      <use href="#i-bot" />
+                    </svg></span>
+                  <div>
+                    <h2>AI Fire Risk Analysis</h2>
+                    <p>Klasifikasi risiko kebakaran dan rekomendasi tindakan otomatis</p>
+                  </div>
+                </div>
+                <span class="tag big" id="aiBadge" data-s="ok">KLASIFIKASI: AMAN / NORMAL</span>
+              </header>
+
+              <div class="ai-grid">
+                <div class="risk-box">
+                  <div class="risk-row"><span>Persentase Risiko</span><b id="riskPct" data-s="ok">--</b></div>
+                  <div class="bar"><i id="riskBar" data-s="ok"></i></div>
+                  <div class="risk-row sm"><span>Confidence Score</span><b class="mono" id="probVal">-- %</b></div>
+                  <div class="risk-row sm"><span>Sumber</span><b class="mono" id="srcNote">-</b></div>
+                </div>
+                <div class="interp">
+                  <div class="interp-h">Interpretasi &amp; Rekomendasi AI</div>
+                  <p id="aiText">Menunggu data sensor dari ESP32 atau dashboard.</p>
+                </div>
+              </div>
+
+              <div class="pipe-wrap">
+                <div class="pipe-h">Alur Pemrosesan Data AIoT</div>
+                <div class="pipe">
+                  <div class="pipe-i" id="pipe0"><svg class="ic">
+                      <use href="#i-radio" />
+                    </svg>IoT Sensors</div>
+                  <div class="pipe-i" id="pipe1"><svg class="ic">
+                      <use href="#i-cpu" />
+                    </svg>ESP32</div>
+                  <div class="pipe-i" id="pipe2"><svg class="ic">
+                      <use href="#i-wifi" />
+                    </svg>Transmisi Data</div>
+                  <div class="pipe-i" id="pipe3"><svg class="ic">
+                      <use href="#i-bot" />
+                    </svg>AI Processing</div>
+                  <div class="pipe-i" id="pipe4"><svg class="ic">
+                      <use href="#i-shield" />
+                    </svg>Klasifikasi</div>
+                  <div class="pipe-i" id="pipe5"><svg class="ic">
+                      <use href="#i-dash" />
+                    </svg>Dashboard</div>
+                </div>
+              </div>
+            </article>
+          </section>
+
+          <!-- ============ SDG ============ -->
+          <section id="sdg" class="sec">
+            <div class="sec-head">
+              <div>
+                <h2 class="h-sec">SDGs &amp; Tema Proyek</h2>
+                <p class="lead" id="themeScope">-</p>
+              </div>
+              <div class="seg" role="group" aria-label="Tema proyek">
+                <button type="button" data-theme="env" aria-pressed="true">Smart Environment</button>
+                <button type="button" data-theme="disaster" aria-pressed="false">Smart Disaster Mitigation</button>
+              </div>
+            </div>
+            <div class="sdg-grid" id="sdgGrid"></div>
+          </section>
+
+          <!-- ============ ABOUT ============ -->
+          <section id="about" class="sec">
+            <h2 class="h-sec">Informasi &amp; Analisis Proyek</h2>
+            <p class="lead">Pelajari latar belakang, teknologi, implementasi AIoT, serta kontribusi proyek terhadap SDGs.</p>
+
+            <div class="acc">
+              <details>
+                <summary>Pertanyaan 1 — Permasalahan yang Diangkat<svg class="ic chev">
+                    <use href="#i-chev" />
+                  </svg></summary>
+                <div class="ans">
+                  <p>Kebakaran di dapur dan rumah sering bermula dari kebocoran gas atau api kecil yang tidak terpantau, lalu membesar sebelum penghuni sadar.</p>
+                  <p><b>Penerima manfaat:</b> penghuni rumah, keluarga dengan anak atau lansia, anak kos, dan pelaku UMKM kuliner.</p>
+                  <p><b>Mengapa penting:</b> secara lokal, hunian padat membuat api cepat merambat. Secara nasional dan global, kebakaran permukiman menimbulkan korban jiwa dan kerugian ekonomi yang sebenarnya bisa ditekan dengan deteksi dini.</p>
+                </div>
+              </details>
+
+              <details>
+                <summary>Pertanyaan 2 — Implementasi IoT<svg class="ic chev">
+                    <use href="#i-chev" />
+                  </svg></summary>
+                <div class="ans">
+                  <ul>
+                    <li><b>ESP32:</b> mikrokontroler dengan WiFi bawaan untuk membaca sensor dan terhubung ke MQTT.</li>
+                    <li><b>DHT22:</b> mengukur suhu dan kelembaban. Kenaikan suhu mendadak adalah penanda api.</li>
+                    <li><b>MQ-2:</b> mendeteksi gas dan asap, termasuk kebocoran LPG. Melengkapi DHT22 karena gas biasanya terdeteksi lebih dulu daripada panas.</li>
+                    <li><b>Aktuator:</b> buzzer dan LED sebagai peringatan, servo sebagai sprinkler, dua relay untuk membuka dan menutup jendela.</li>
+                  </ul>
+                  <p>Komponen ini murah, umum dipakai, dan tersedia di simulator Wokwi.</p>
+                </div>
+              </details>
+
+              <details>
+                <summary>Pertanyaan 3 — Implementasi Artificial Intelligence<svg class="ic chev">
+                    <use href="#i-chev" />
+                  </svg></summary>
+                <div class="ans">
+                  <ul>
+                    <li>ESP32 mengirim suhu, kelembaban, ppm, dan nilai mentah MQ-2 ke topic <code>/sensor</code> setiap 5 detik.</li>
+                    <li>Layanan ML (Python, FastAPI) menerima data itu, mengklasifikasikannya, lalu mengirim hasil ke <code>/alarm</code> berisi level (0 aman, 1 gas, 2 api) dan probabilitas.</li>
+                    <li>ESP32 memakai hasil ML bila masih segar (kurang dari 15 detik) dan menerapkannya setelah 2 siklus berturut-turut yang sama, supaya tidak mudah salah alarm.</li>
+                    <li>Jika ML tidak tersedia, ESP32 jatuh ke logika ambang lokal. Bila suhu mencapai 60 °C atau gas 3500, level api langsung berlaku.</li>
+                  </ul>
+                  <p class="todo">Isi jenis algoritma, data latih, dan fitur model sesuai notebook kamu.</p>
+                </div>
+              </details>
+
+              <details>
+                <summary>Pertanyaan 4 — Keterkaitan dengan SDGs<svg class="ic chev">
+                    <use href="#i-chev" />
+                  </svg></summary>
+                <div class="ans">
+                  <ul>
+                    <li><b>SDG 11 (Kota dan Permukiman Berkelanjutan):</b> target 11.5, mengurangi korban dan kerugian ekonomi akibat bencana.</li>
+                    <li><b>SDG 13 (Penanganan Perubahan Iklim):</b> target 13.1, memperkuat ketahanan terhadap bahaya dan bencana.</li>
+                  </ul>
+                  <p>Deteksi dini dan respons otomatis (sprinkler, ventilasi) memperkecil dampak sebelum bantuan datang.</p>
+                </div>
+              </details>
+
+              <details>
+                <summary>Pertanyaan 5 — Pengujian dan Evaluasi<svg class="ic chev">
+                    <use href="#i-chev" />
+                  </svg></summary>
+                <div class="ans">
+                  <p>Skenario uji lewat dashboard (mode simulasi) dan hasil yang diharapkan dari kode:</p>
+                  <div class="tbl-wrap">
+                    <table>
+                      <tr>
+                        <th>Skenario</th>
+                        <th>Input</th>
+                        <th>Respons</th>
+                      </tr>
+                      <tr>
+                        <td>Aman</td>
+                        <td>Sensor normal</td>
+                        <td>Level 0, jendela tertutup, sprinkler mati</td>
+                      </tr>
+                      <tr>
+                        <td>Gas</td>
+                        <td>36 °C, MQ-2 2000</td>
+                        <td>Level 1, jendela terbuka, LED berkedip, buzzer putus-putus</td>
+                      </tr>
+                      <tr>
+                        <td>Api</td>
+                        <td>68 °C, MQ-2 3000</td>
+                        <td>Level 2, sprinkler menyala, buzzer menerus</td>
+                      </tr>
+                    </table>
+                  </div>
+                  <p style="margin-top:10px"><b>Metrik:</b> akurasi, precision, recall, F1 dan confusion matrix model pada data uji terpisah. Waktu respons dari klik sampai aktuator bergerak. Uji fallback saat ML dimatikan.</p>
+                  <p class="todo">Isi angka hasil pengujianmu sendiri di laporan.</p>
+                </div>
+              </details>
+
+              <details>
+                <summary>Pertanyaan 6 — Keterbatasan dan Pengembangan<svg class="ic chev">
+                    <use href="#i-chev" />
+                  </svg></summary>
+                <div class="ans">
+                  <ul>
+                    <li><b>Keterbatasan:</b> masih simulasi, MQ-2 tidak spesifik terhadap satu jenis gas dan perlu kalibrasi, layanan ML gratis bisa lambat.</li>
+                    <li><b>Privasi dan keamanan:</b> broker HiveMQ publik tanpa autentikasi, sehingga siapa pun yang tahu nama topic bisa membaca atau mengirim pesan.</li>
+                    <li><b>Pengembangan:</b> broker privat dengan TLS dan autentikasi, sensor api dan CO, notifikasi ke ponsel, serta model yang dilatih dengan data nyata.</li>
+                  </ul>
+                </div>
+              </details>
+            </div>
+
+            <h3 class="h-sub">Ringkasan bab penting</h3>
+            <div class="acc">
+              <details>
+                <summary>BAB I — Latar belakang, masalah, tujuan, manfaat<svg class="ic chev">
+                    <use href="#i-chev" />
+                  </svg></summary>
+                <div class="ans">
+                  <p><b>Masalah:</b> kebakaran dapur terlambat disadari.</p>
+                  <p><b>Tujuan:</b> membangun sistem AIoT yang mendeteksi gas dan api, mengambil keputusan otomatis, dan menampilkannya di dashboard.</p>
+                  <p><b>Manfaat:</b> peringatan lebih dini, respons otomatis, dan pemantauan jarak jauh.</p>
+                </div>
+              </details>
+              <details>
+                <summary>BAB III — Perancangan sistem<svg class="ic chev">
+                    <use href="#i-chev" />
+                  </svg></summary>
+                <div class="ans">
+                  <p>Sensor, ESP32, MQTT (HiveMQ), model ML, keputusan, aktuator, lalu dashboard.</p>
+                  <ul>
+                    <li><code>/sensor</code>: ESP32 ke ML dan dashboard</li>
+                    <li><code>/alarm</code>: ML ke ESP32</li>
+                    <li><code>/cmd</code>: dashboard ke ESP32</li>
+                    <li><code>/status</code>: ESP32 ke dashboard</li>
+                  </ul>
+                </div>
+              </details>
+              <details>
+                <summary>Lampiran — Tautan proyek<svg class="ic chev">
+                    <use href="#i-chev" />
+                  </svg></summary>
+                <div class="ans">
+                  <ul>
+                    <li><a href="https://wokwi.com/projects/481442928325649409" target="_blank" rel="noopener">Simulasi Wokwi</a></li>
+                    <li class="todo">Tambahkan link video YouTube, repositori kode, notebook ML, dan HKI.</li>
+                  </ul>
+                  <p>Alat AI yang dipakai: Claude, untuk membantu membuat dashboard dan memperbaiki kode. Cantumkan juga di laporan sesuai ketentuan tugas.</p>
+                </div>
+              </details>
+            </div>
+          </section>
+        </main>
+
+        <footer class="foot">
+          <b>FireGuard AIoT</b>
+          <span>Proyek: AIoT for Sustainable Future</span>
+          <span>Mata Kuliah: Literasi Digital</span>
+          <span>Tema: <span id="footTheme">Smart Environment</span></span>
+          <span class="foot-r">© 2026 FireGuard AIoT. Seluruh hak cipta dilindungi.</span>
+        </footer>
       </div>
     </div>
-  </div>
 
-  <script src="script.js"></script>
-</body>
+    <script src="script.js"></script>
+  </body>
 
 </html>
