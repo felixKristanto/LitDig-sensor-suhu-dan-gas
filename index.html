@@ -171,11 +171,19 @@
             </svg>
           </div>
 
-          <div class="spawn-row">
-            <button class="b-smoke" id="btnSmoke">Spawn gas</button>
-            <button class="b-fire" id="btnFire">Spawn api</button>
-            <button class="b-safe" id="btnClear">Bersihkan dapur</button>
+          <div class="sliders">
+            <label>Suhu <b id="vTemp">29.0</b> °C
+              <input type="range" id="sTemp" min="0" max="100" step="0.5" value="29"></label>
+            <label>Kelembaban <b id="vHum">62</b> %
+              <input type="range" id="sHum" min="0" max="100" step="1" value="62"></label>
+            <label>Gas MQ-2 (ADC) <b id="vGas">600</b> <small id="vPpm"></small>
+              <input type="range" id="sGas" min="0" max="4095" step="10" value="600"></label>
           </div>
+          <div class="spawn-row">
+            <button class="b-fire" id="btnSend">Kirim ke /sensor</button>
+            <button class="b-safe" id="btnStop">Berhenti kirim</button>
+          </div>
+          <div class="hint" id="sendNote">Belum mengirim, data dari Wokwi</div>
         </div>
 
         <div class="box">
@@ -227,7 +235,8 @@
                 <li>ESP32 mengirim suhu, kelembaban, ppm, dan nilai mentah MQ-2 ke topic <code>/sensor</code> setiap 5
                   detik.</li>
                 <li>Layanan ML (Python, FastAPI) menerima data itu, mengklasifikasikannya, lalu mengirim hasil ke
-                  <code>/alarm</code> berisi level (0 aman, 1 gas, 2 api) dan probabilitas.</li>
+                  <code>/alarm</code> berisi level (0 aman, 1 gas, 2 api) dan probabilitas.
+                </li>
                 <li>ESP32 memakai hasil ML bila masih segar (kurang dari 15 detik) dan menerapkannya setelah 2 siklus
                   berturut-turut yang sama, supaya tidak mudah salah alarm.</li>
                 <li>Jika ML tidak tersedia, ESP32 jatuh ke logika ambang lokal. Bila suhu mencapai 60 °C atau gas 3500,

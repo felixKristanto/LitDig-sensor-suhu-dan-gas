@@ -1,25 +1,30 @@
 const PREFIX = "fireguard-uas-unesa-24c";
-const T = { sensor: PREFIX + "/sensor", alarm: PREFIX + "/alarm", cmd: PREFIX + "/cmd", status: PREFIX + "/status" };
-const BROKERS = ["wss://broker.hivemq.com:8884/mqtt", "ws://broker.hivemq.com:8000/mqtt"];
+const T = {
+  sensor: PREFIX + "/sensor",
+  alarm: PREFIX + "/alarm",
+  cmd: PREFIX + "/cmd",
+  status: PREFIX + "/status",
+};
+const BROKERS = [
+  "wss://broker.hivemq.com:8884/mqtt",
+  "ws://broker.hivemq.com:8000/mqtt",
+];
 let brokerIdx = 0;
 let watchdog = null;
 
-const SIM = [
-  { temp: 29, hum: 62, raw: 600, prob: 0.04 },
-  { temp: 36, hum: 48, raw: 2000, prob: 0.62 },
-  { temp: 68, hum: 24, raw: 3000, prob: 0.96 }
-];
-
-const $ = id => document.getElementById(id);
+const $ = (id) => document.getElementById(id);
 const scene = $("scene");
 const levelNames = ["AMAN", "GAS", "API"];
 
 let client = null;
-let spawn = 0;
-let engaged = false;
-let dev = { level: 0, window: "closed", sprinkler: false, buzzer: false, mode: "-" };
-let heartbeat = null;
-let soundOn = true; // suara alarm menyala secara default
+let dev = {
+  level: 0,
+  window: "closed",
+  sprinkler: false,
+  buzzer: false,
+  mode: "-",
+};
+let soundOn = true; 
 let audioCtx = null;
 
 function log(html) {
@@ -30,9 +35,78 @@ function log(html) {
 }
 
 function visualLevel() {
-  return Math.max(spawn, dev.level || 0);
+  return dev.level || 0;
 }
 
+function soundMode() {
+  if (Date.now() - lastStatusMs < 12000) {
+    if (!dev.buzzer) return "off";
+    if (dev.mode === "manual" || dev.level === 2) return "steady";
+    return "pulse";
+  }
+  return "off";
+}
+
+setInterval(() => {
+  const online = Date.now() - lastStatusMs < 12000;
+  setDev("dEsp", online ? "online" : "offline", online);
+}, 1000);
+let sendTimer = null;
+const rawToPpm = (raw) => 400 + Math.floor((raw * 4600) / 4095); 
+
+function readSliders() {
+  return {
+    temp: +$("sTemp").value,
+    hum: +$("sHum").value,
+    raw: +$("sGas").value,
+  };
+}
+
+function updateSliderLabels() {
+  const s = readSliders();
+  $("vTemp").textContent = s.temp.toFixed(1);
+  $("vHum").textContent = s.hum;
+  $("vGas").textContent = s.raw;
+  $("vPpm").textContent = "≈ " + rawToPpm(s.raw) + " ppm";
+}
+["sTemp", "sHum", "sGas"].forEach((id) => ($(id).oninput = updateSliderLabels));
+updateSliderLabels();
+
+function sendSensor() {
+  const s = readSliders();
+  return pub(T.sensor, {
+    device_id: "game-dashboard",
+    temperature: s.temp,
+    humidity: s.hum,
+    ppm: rawToPpm(s.raw),
+    mq2_raw: s.raw,
+  });
+}
+
+$("btnSend").onclick = () => {
+  if (!sendSensor()) return;
+  clearInterval(sendTimer);
+  sendTimer = setInterval(sendSensor, 4000); 
+  $("sendNote").textContent =
+    "Mengirim tiap 4 detik dari dashboard, data Wokwi diabaikan bridge";
+  log("Dashboard mengirim data ke <b>/sensor</b>");
+};
+
+$("btnStop").onclick = () => {
+  clearInterval(sendTimer);
+  sendTimer = null;
+  $("sendNote").textContent = "Berhenti. Data kembali dari Wokwi";
+};
+
+
+function preset(t, h, g) {
+  $("sTemp").value = t;
+  $("sHum").value = h;
+  $("sGas").value = g;
+  updateSliderLabels();
+}
+$("panHit").onclick = () => preset(36, 48, 2000);
+$("fireHit").onclick = () => preset(68, 24, 3000);
 function render() {
   const lv = visualLevel();
   const el = $("level");
@@ -41,7 +115,14 @@ function render() {
 
   const winOpen = dev.window === "open" || dev.window === "opening";
   scene.classList.toggle("win-open", winOpen);
-  $("winLabel").textContent = "Jendela: " + ({ open: "terbuka", opening: "membuka", closing: "menutup", closed: "tutup" }[dev.window] || "tutup");
+  $("winLabel").textContent =
+    "Jendela: " +
+    ({
+      open: "terbuka",
+      opening: "membuka",
+      closing: "menutup",
+      closed: "tutup",
+    }[dev.window] || "tutup");
 
   $("fire").classList.toggle("show", lv === 2);
   $("fire").classList.toggle("wet", dev.sprinkler);
@@ -55,7 +136,13 @@ function render() {
   $("haze").setAttribute("opacity", winOpen ? base * 0.35 : base);
 
   $("dMode").textContent = dev.mode;
-  $("dWin").textContent = ({ open: "terbuka", opening: "membuka", closing: "menutup", closed: "tertutup" }[dev.window]) || "-";
+  $("dWin").textContent =
+    {
+      open: "terbuka",
+      opening: "membuka",
+      closing: "menutup",
+      closed: "tertutup",
+    }[dev.window] || "-";
   setDev("dSpr", dev.sprinkler ? "menyala" : "mati", dev.sprinkler);
   setDev("dBuz", dev.buzzer ? "berbunyi" : "mati", dev.buzzer, true);
 }
@@ -80,14 +167,19 @@ function spawnGas() {
   c.setAttribute("r", r);
   c.setAttribute("fill", lv === 2 ? "#3d3d4d" : "#bef264");
   layer.appendChild(c);
-  const dx = open ? -(x - 150) * (0.6 + Math.random() * 0.4) : (Math.random() - 0.5) * 220;
+  const dx = open
+    ? -(x - 150) * (0.6 + Math.random() * 0.4)
+    : (Math.random() - 0.5) * 220;
   const dy = open ? -(y - 160) : -(y - 40);
   const anim = c.animate(
     [
       { transform: "translate(0,0) scale(.6)", opacity: lv === 2 ? 0.75 : 0.6 },
-      { transform: `translate(${dx}px,${dy}px) scale(${2.4 + Math.random()})`, opacity: 0 }
+      {
+        transform: `translate(${dx}px,${dy}px) scale(${2.4 + Math.random()})`,
+        opacity: 0,
+      },
     ],
-    { duration: open ? 3600 : 4600, easing: "ease-out" }
+    { duration: open ? 3600 : 4600, easing: "ease-out" },
   );
   anim.onfinish = () => c.remove();
 }
@@ -102,77 +194,9 @@ function pub(topic, obj, opts) {
   return true;
 }
 
-function sendAlarm() {
-  const s = SIM[spawn];
-  pub(T.alarm, {
-    fire_alarm: spawn === 2 ? 1 : 0,
-    level: spawn,
-    probability: s.prob,
-    label: levelNames[spawn].toLowerCase(),
-    source: "game-dashboard"
-  });
-}
-
-function sendSim() {
-  const sims = [
-    { reset: 1, sim: { temp: 29, hum: 62, gas: 600 } },
-    { sim: { temp: 36, hum: 48, gas: 2000 } },
-    { sim: { temp: 68, hum: 24, gas: 3000 } }
-  ];
-  pub(T.cmd, sims[spawn]);
-}
-
-function startHeartbeat() {
-  if (heartbeat) return;
-  heartbeat = setInterval(() => {
-    if (!engaged || simSupported) return;
-    sendAlarm();
-  }, 2500);
-}
-
 let lastTemp = "-";
 let lastRaw = "-";
 let lastSrc = "-";
-
-function clearRetained() {
-  if (!client || !client.connected) return;
-  [T.alarm, T.cmd, T.status].forEach(t => client.publish(t, "", { retain: true }));
-}
-
-function checkAck(level) {
-  setTimeout(() => {
-    if (spawn !== level) return;
-    if (Date.now() - lastStatusMs >= 12000) log("ESP32 belum mengirim status. Pastikan simulasi Wokwi sudah di-play");
-    else if (!simSupported) log("ESP32 belum mendukung mode simulasi. Upload kode ESP32 terbaru ke Wokwi");
-    else if (dev.level !== level) log(`ESP32 masih level ${levelNames[dev.level]} (sumber: ${lastSrc}, suhu ${lastTemp}, gas ${lastRaw}). Cek nilai sensor di Wokwi`);
-    else log(level === 0 ? "Dapur bersih: ESP32 memakai nilai aman simulasi" : "ESP32 menerapkan simulasi: " + levelNames[level]);
-  }, 6000);
-}
-
-setInterval(() => {
-  const online = Date.now() - lastStatusMs < 12000;
-  setDev("dEsp", online ? "online" : "offline", online);
-  setDev("dSim", simRunning ? "aktif" : simSupported ? "tidak aktif" : "belum aktif", simRunning);
-}, 1000);
-
-function setSpawn(level) {
-  spawn = level;
-  engaged = true;
-  if (level === 0) { dev.level = 0; wantManual = false; clearRetained(); }
-  sendSim();
-  checkAck(level);
-  if (!simSupported) sendAlarm();
-  startHeartbeat();
-  log(`Dapur diubah ke level <b>${levelNames[level]}</b>, nilai sensor simulasi dikirim ke ESP32`);
-  if (level === 0) {
-    setTimeout(() => { engaged = false; }, 8000);
-  }
-  render();
-}
-
-function toggleSpawn(level) {
-  setSpawn(spawn === level ? 0 : level);
-}
 
 $("btnSmoke").onclick = () => setSpawn(1);
 $("btnFire").onclick = () => setSpawn(2);
@@ -189,7 +213,8 @@ let simSupported = false;
 let simRunning = false;
 
 function ensureAudio() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (!audioCtx)
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (!osc) {
     osc = audioCtx.createOscillator();
     gainNode = audioCtx.createGain();
@@ -202,22 +227,19 @@ function ensureAudio() {
   if (audioCtx.state === "suspended") audioCtx.resume();
 }
 
-function soundMode() {
-  if (Date.now() - lastStatusMs < 12000) {
-    if (!dev.buzzer) return "off";
-    if (dev.mode === "manual" || dev.level === 2) return "steady";
-    return "pulse";
-  }
-  return spawn === 2 ? "steady" : spawn === 1 ? "pulse" : "off";
-}
-
 function soundTick() {
   if (!osc) return;
-  let g = 0, f = 1000;
+  let g = 0,
+    f = 1000;
   if (soundOn) {
     const m = soundMode();
-    if (m === "steady") { g = 0.04; f = 1000; }
-    else if (m === "pulse") { f = 600; g = (Date.now() % 1000) < 150 ? 0.04 : 0; }
+    if (m === "steady") {
+      g = 0.04;
+      f = 1000;
+    } else if (m === "pulse") {
+      f = 600;
+      g = Date.now() % 1000 < 150 ? 0.04 : 0;
+    }
   }
   osc.frequency.value = f;
   gainNode.gain.setTargetAtTime(g, audioCtx.currentTime, 0.01);
@@ -235,35 +257,53 @@ $("btnSound").onclick = () => {
   if (soundOn) ensureAudio();
 };
 
-// Status awal: suara menyala. Browser memblokir audio sebelum ada interaksi
-// pengguna, jadi audio diaktifkan pada interaksi pertama (klik/sentuh/tombol).
+
+
 updateSoundButton();
-try { ensureAudio(); } catch (e) { }
-["pointerdown", "keydown", "touchstart"].forEach(evt => {
+try {
+  ensureAudio();
+} catch (e) {}
+["pointerdown", "keydown", "touchstart"].forEach((evt) => {
   document.addEventListener(evt, function unlock() {
-    if (soundOn) { try { ensureAudio(); } catch (e) { } }
+    if (soundOn) {
+      try {
+        ensureAudio();
+      } catch (e) {}
+    }
     if (audioCtx && audioCtx.state === "running") {
-      ["pointerdown", "keydown", "touchstart"].forEach(e2 => document.removeEventListener(e2, unlock));
+      ["pointerdown", "keydown", "touchstart"].forEach((e2) =>
+        document.removeEventListener(e2, unlock),
+      );
     }
   });
 });
 
 function onSensor(d) {
-  const temp = Number(d.temperature), hum = Number(d.humidity), ppm = Number(d.ppm);
+  const temp = Number(d.temperature),
+    hum = Number(d.humidity),
+    ppm = Number(d.ppm);
   if (!Number.isNaN(temp)) {
     $("tempVal").textContent = temp.toFixed(1) + " °C";
-    $("tempNote").textContent = temp >= 60 ? "Batas keras terlewati" : temp > 45 ? "Suhu tinggi" : "Suhu normal";
+    $("tempNote").textContent =
+      temp >= 60
+        ? "Batas keras terlewati"
+        : temp > 45
+          ? "Suhu tinggi"
+          : "Suhu normal";
   }
   if (!Number.isNaN(hum)) $("humVal").textContent = hum.toFixed(1) + " %";
   if (!Number.isNaN(ppm)) $("ppmVal").textContent = Math.round(ppm) + " ppm";
   if (d.mq2_raw !== undefined) $("rawNote").textContent = "ADC: " + d.mq2_raw;
-  if (d.device_id === "wokwi-esp32") { lastTemp = temp.toFixed(1) + " °C"; lastRaw = d.mq2_raw; }
+  if (d.device_id === "wokwi-esp32") {
+    lastTemp = temp.toFixed(1) + " °C";
+    lastRaw = d.mq2_raw;
+  }
   if (d.device_id) $("devNote").textContent = "Device: " + d.device_id;
 }
 
 function onAlarm(d) {
-  // Abaikan pesan buatan dashboard sendiri (probabilitas tetap 4/62/96%),
-  // supaya kotak Keyakinan ML hanya berisi hasil model sungguhan.
+  
+  
   if (d.source === "game-dashboard") return;
   if (d.probability !== undefined && d.probability !== null) {
     $("probVal").textContent = (Number(d.probability) * 100).toFixed(1) + " %";
@@ -283,10 +323,19 @@ function onStatus(d) {
   dev.mode = d.mode || "-";
   if (wantManual && dev.mode === "auto") {
     wantManual = false;
-    log("ESP32 kembali ke mode auto karena suhu atau gas melewati batas keras (fail-safe)");
+    log(
+      "ESP32 kembali ke mode auto karena suhu atau gas melewati batas keras (fail-safe)",
+    );
   }
-  $("sourceHint").textContent = "Sumber keputusan: " + (d.source === "ml" ? "model ML" : d.source === "game" ? "simulasi dashboard" : "logika lokal ESP32");
-  if (d.ml_prob !== undefined) $("probVal").textContent = (Number(d.ml_prob) * 100).toFixed(1) + " %";
+  $("sourceHint").textContent =
+    "Sumber keputusan: " +
+    (d.source === "ml"
+      ? "model ML"
+      : d.source === "game"
+        ? "simulasi dashboard"
+        : "logika lokal ESP32");
+  if (d.ml_prob !== undefined)
+    $("probVal").textContent = (Number(d.ml_prob) * 100).toFixed(1) + " %";
   render();
 }
 
@@ -294,10 +343,16 @@ function connect() {
   if (typeof mqtt === "undefined") {
     $("dot").className = "dot off";
     $("connText").textContent = "Library MQTT gagal dimuat";
-    log("Library mqtt.js gagal dimuat dari unpkg. Cek koneksi internet atau CSP hosting");
+    log(
+      "Library mqtt.js gagal dimuat dari unpkg. Cek koneksi internet atau CSP hosting",
+    );
     return;
   }
-  if (client) { try { client.end(true); } catch (e) { } }
+  if (client) {
+    try {
+      client.end(true);
+    } catch (e) {}
+  }
   const url = BROKERS[brokerIdx % BROKERS.length];
   log("Menghubungkan ke " + url);
   $("connText").textContent = "Menghubungkan...";
@@ -311,7 +366,7 @@ function connect() {
   client = mqtt.connect(url, {
     clientId: "fireguard-game-" + Math.random().toString(16).slice(2, 8),
     clean: true,
-    reconnectPeriod: 3000
+    reconnectPeriod: 3000,
   });
 
   client.on("connect", () => {
@@ -321,16 +376,29 @@ function connect() {
     client.subscribe([T.sensor, T.alarm, T.status]);
     log("Subscribe ke <b>" + PREFIX + "/*</b>");
   });
-  client.on("reconnect", () => { $("dot").className = "dot"; $("connText").textContent = "Menghubungkan ulang..."; });
-  client.on("offline", () => { $("dot").className = "dot off"; $("connText").textContent = "Terputus dari broker"; });
-  client.on("error", e => log("Error MQTT: " + (e && e.message ? e.message : e)));
+  client.on("reconnect", () => {
+    $("dot").className = "dot";
+    $("connText").textContent = "Menghubungkan ulang...";
+  });
+  client.on("offline", () => {
+    $("dot").className = "dot off";
+    $("connText").textContent = "Terputus dari broker";
+  });
+  client.on("error", (e) =>
+    log("Error MQTT: " + (e && e.message ? e.message : e)),
+  );
   client.on("close", () => log("Koneksi ke broker tertutup"));
 
   client.on("message", (topic, msg) => {
     const raw = msg.toString();
     if (!raw.trim()) return;
     let d;
-    try { d = JSON.parse(raw); } catch (e) { log("Pesan bukan JSON: " + raw); return; }
+    try {
+      d = JSON.parse(raw);
+    } catch (e) {
+      log("Pesan bukan JSON: " + raw);
+      return;
+    }
     if (topic === T.sensor) {
       onSensor(d);
       if (d.device_id !== "game-dashboard") log(`<b>sensor</b> ${raw}`);
@@ -346,26 +414,64 @@ function connect() {
 
 const THEMES = {
   disaster: {
-    scope: "Deteksi dini dan peringatan potensi bencana, dalam proyek ini kebakaran dapur dan rumah.",
+    scope:
+      "Deteksi dini dan peringatan potensi bencana, dalam proyek ini kebakaran dapur dan rumah.",
     sdgs: [
-      { no: 11, name: "Kota dan Permukiman Berkelanjutan", color: "#fd9d24", target: "11.5 Mengurangi korban jiwa dan kerugian ekonomi akibat bencana." },
-      { no: 13, name: "Penanganan Perubahan Iklim", color: "#3f7e44", target: "13.1 Memperkuat ketahanan dan kapasitas adaptasi terhadap bahaya dan bencana." }
-    ]
+      {
+        no: 11,
+        name: "Kota dan Permukiman Berkelanjutan",
+        color: "#fd9d24",
+        target:
+          "11.5 Mengurangi korban jiwa dan kerugian ekonomi akibat bencana.",
+      },
+      {
+        no: 13,
+        name: "Penanganan Perubahan Iklim",
+        color: "#3f7e44",
+        target:
+          "13.1 Memperkuat ketahanan dan kapasitas adaptasi terhadap bahaya dan bencana.",
+      },
+    ],
   },
   env: {
-    scope: "Pemantauan kondisi lingkungan, dalam proyek ini suhu dan kualitas udara dalam ruangan.",
+    scope:
+      "Pemantauan kondisi lingkungan, dalam proyek ini suhu dan kualitas udara dalam ruangan.",
     sdgs: [
-      { no: 3, name: "Kehidupan Sehat dan Sejahtera", color: "#4c9f38", target: "3.9 Mengurangi dampak kesehatan dari polusi udara dan zat berbahaya." },
-      { no: 11, name: "Kota dan Permukiman Berkelanjutan", color: "#fd9d24", target: "11.6 Mengurangi dampak lingkungan perkotaan, termasuk kualitas udara." },
-      { no: 13, name: "Penanganan Perubahan Iklim", color: "#3f7e44", target: "13.1 Memperkuat ketahanan terhadap bahaya terkait iklim." }
-    ]
-  }
+      {
+        no: 3,
+        name: "Kehidupan Sehat dan Sejahtera",
+        color: "#4c9f38",
+        target:
+          "3.9 Mengurangi dampak kesehatan dari polusi udara dan zat berbahaya.",
+      },
+      {
+        no: 11,
+        name: "Kota dan Permukiman Berkelanjutan",
+        color: "#fd9d24",
+        target:
+          "11.6 Mengurangi dampak lingkungan perkotaan, termasuk kualitas udara.",
+      },
+      {
+        no: 13,
+        name: "Penanganan Perubahan Iklim",
+        color: "#3f7e44",
+        target: "13.1 Memperkuat ketahanan terhadap bahaya terkait iklim.",
+      },
+    ],
+  },
 };
 
 function renderTheme() {
   const t = THEMES[$("themeSel").value];
-  $("themeInfo").innerHTML = `<p>${t.scope}</p><div class="chips">` +
-    t.sdgs.map(g => `<div class="chip"><b style="background:${g.color}">SDG ${g.no}</b><span><b style="all:unset;font-weight:600">${g.name}</b><br>${g.target}</span></div>`).join("") + "</div>";
+  $("themeInfo").innerHTML =
+    `<p>${t.scope}</p><div class="chips">` +
+    t.sdgs
+      .map(
+        (g) =>
+          `<div class="chip"><b style="background:${g.color}">SDG ${g.no}</b><span><b style="all:unset;font-weight:600">${g.name}</b><br>${g.target}</span></div>`,
+      )
+      .join("") +
+    "</div>";
 }
 $("themeSel").onchange = renderTheme;
 renderTheme();
