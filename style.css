@@ -120,7 +120,7 @@ code {
 /* ========== LAYOUT ========== */
 .app {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100vh
 }
 
