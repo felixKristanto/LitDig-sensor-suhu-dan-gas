@@ -852,7 +852,6 @@ let theme = "env";
 function renderTheme() {
   const t = THEMES[theme];
   $("themeScope").textContent = t.scope;
-  $("footTheme").textContent = t.label;
   $("sdgGrid").innerHTML = t.sdgs
     .map(
       (g) => `<article class="card sdg">
@@ -912,7 +911,7 @@ document.querySelectorAll(".nav a").forEach((a) => {
 window.addEventListener("scroll", spy, { passive: true });
 
 updateSimUI();
+connect();
 renderTheme();
 render();
 spy();
-connect();
