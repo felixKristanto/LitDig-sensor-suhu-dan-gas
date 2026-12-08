@@ -632,10 +632,10 @@ function badge(id, text, s) {
 }
 
 function onSensor(d) {
-  const temp = Number(d.temperature ?? d.temp ?? d.suhu),
-    hum = Number(d.humidity ?? d.hum ?? d.kelembaban),
-    ppm = Number(d.ppm ?? d.gas ?? d.raw);
-  const raw = d.mq2_raw !== undefined ? Number(d.mq2_raw) : undefined;
+  const temp = Number(d.temperature ?? d.temp ?? d.suhu);
+  const hum = Number(d.humidity ?? d.hum ?? d.kelembaban);
+  const raw = Number(d.mq2_raw ?? d.raw);
+  const ppm = d.ppm !== undefined ? Number(d.ppm) : rawToPpm(raw);
 
   if (!Number.isNaN(temp)) {
     $("tempVal").textContent = temp.toFixed(1) + " °C";
