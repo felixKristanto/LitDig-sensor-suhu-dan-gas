@@ -632,9 +632,9 @@ function badge(id, text, s) {
 }
 
 function onSensor(d) {
-  const temp = Number(d.temperature),
-    hum = Number(d.humidity),
-    ppm = Number(d.ppm);
+  const temp = Number(d.temperature ?? d.temp ?? d.suhu),
+    hum = Number(d.humidity ?? d.hum ?? d.kelembaban),
+    ppm = Number(d.ppm ?? d.gas ?? d.raw);
   const raw = d.mq2_raw !== undefined ? Number(d.mq2_raw) : undefined;
 
   if (!Number.isNaN(temp)) {
